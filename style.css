@@ -18,10 +18,20 @@ header .brand{border-radius:28px;padding:5px 15px 5px 5px;letter-spacing:-.045em
 @media(max-width:600px){header{padding:10px 4vw;gap:6px}header .brand{font-size:16px}header .resume{padding:8px 13px}.dive-track{height:auto}.hero{height:auto;min-height:100svh;position:relative;padding:clamp(290px,42svh,450px) 6vw 80px;display:flex;align-items:flex-end}.hero-copy{width:100%}.scene{inset:40px 0 auto 0;height:clamp(245px,37svh,405px)}.hero h1{font-size:clamp(48px,13.6vw,78px);margin:12px 0}.hero h1 em{margin:0}.hero::before{background:linear-gradient(0deg,#061c2be8 0%,#092633a6 46%,transparent 74%)}.hero-bottom{bottom:13px}#motion{top:74px;bottom:auto;right:4vw}.hero .intro{margin:6px 0}.skills-intro{min-height:230px}.skill-animal{width:42%;opacity:.75}.skills-intro h2{max-width:72%}}
 @media(max-height:600px) and (min-width:601px){.dive-track{height:auto}.hero{position:relative;height:auto;min-height:610px}}
 @media(prefers-reduced-motion:reduce){.dive-track{height:auto}.hero{position:relative}}
-/* The animal is rendered in one transparent viewport, including the closing reef. */
+/* Travel on an independent layer so the arm stroke can play through each section. */
 :root{--abyss:#07181f;--surface:#102b34;--foam:#e5f1ea}
 .ocean-layer{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
-#octopus{display:block;width:100%;height:100%;pointer-events:none}
+#octopus {
+  display:block;
+  position:absolute;
+  inset:0 auto auto 0;
+  width:800px;
+  height:720px;
+  opacity:0;
+  transform-origin:center;
+  pointer-events:none;
+  will-change:transform,opacity;
+}
 header{z-index:8}
 .hero{background-color:#123643;background-image:linear-gradient(105deg,rgba(4,20,29,.42),rgba(12,33,39,.32)),url(assets/dusk-reef.webp);background-position:center 39%}
 .hero:before{background:linear-gradient(85deg,#041821c4,transparent 69%),linear-gradient(0deg,#07181fcc,transparent 40%)}
