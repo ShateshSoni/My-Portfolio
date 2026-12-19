@@ -168,6 +168,10 @@ header .resume{white-space:nowrap;gap:6px}
   header .brand-name{display:none}
 }
 .card[hidden]{display:none}
+@media(min-width:801px){
+  #cards{grid-template-columns:repeat(auto-fit,minmax(30%,1fr))}
+  #cards .cover{height:auto;aspect-ratio:16/9}
+}
 
 /* The loading scene uses no images or web fonts of its own. */
 html:has(#loading[open]){overflow:hidden;scrollbar-gutter:stable;background:#070616}

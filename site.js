@@ -45,6 +45,7 @@ function filterBy(group){
   });
 }
 for(const group of [product,technical,mini]){
+  if (group === mini && !projects.some(project => project.mini)) continue;
   const btn=element("button",group);btn.onclick=()=>filterBy(group);filters.append(btn);
 }
 filterBy(product);
