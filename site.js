@@ -1,7 +1,11 @@
 const filters = document.querySelector(".filters");
+const levels = document.querySelector(".project-levels");
+const projectCount = document.querySelector("#project-count");
 const cards = document.querySelector("#cards");
 const detail = document.querySelector("#detail");
 const dialog = detail.closest("dialog");
+const notes = document.querySelector("#case-notes");
+const reader = createPdfReader(dialog);
 const socials = [["LinkedIn","https://www.linkedin.com/in/shateshsoni/"],["GitHub","https://github.com/ShateshSoni"],["Email","mailto:sonishatesh08@gmail.com"]];
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -17,20 +21,40 @@ function link(label, href) {
 }
 document.querySelectorAll(".socials").forEach(box=>socials.forEach(([name,url])=>box.append(link(name+" ↗",url))));
 function openStudy(project) {
-  detail.replaceChildren(element("small",project.type));
-  const heading=element("h2",project.name);
-  heading.id="case-title"; detail.append(heading,element("p",project.summary,"lede"));
-  for(const [title,copy] of project.sections) detail.append(element("h3",title),element("p",copy));
-  const actions=element("div","","actions");
-  project.links.forEach(([text,url])=>actions.append(link(text+" ↗",url)));
-  detail.append(actions); dialog.showModal(); dialog.scrollTop=0;
+  const heading = element("h2", project.name);
+  heading.id = "case-title";
+  detail.replaceChildren(element("small", project.type), heading);
+  const actions = element("div", "", "case-actions");
+  const pdfs = [];
+  for (const [text, url] of project.links) {
+    const button = link(text, url);
+    const isPdf = /\.pdf$/i.test(new URL(button.href).pathname);
+    if (isPdf) {
+      pdfs.push({label: text, url: button.href});
+      button.target = "_blank";
+      button.rel = "noopener noreferrer";
+    }
+    const arrow = element("span", button.target === "_blank" ? "↗" : "↓");
+    arrow.setAttribute("aria-hidden", "true");
+    button.append(arrow);
+    actions.append(button);
+  }
+  if (actions.childElementCount) detail.append(actions);
+  notes.replaceChildren(element("p", project.summary, "lede"));
+  for (const [title, copy] of project.sections) {
+    notes.append(element("h3", title), element("p", copy));
+  }
+  dialog.classList.toggle("has-pdf", pdfs.length > 0);
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  if (pdfs.length) reader.open(pdfs);
 }
 function projectCard(project) {
   const card=element("button","","card");
   const cover=element("span","","cover "+(project.visual||""));
   cover.setAttribute("aria-hidden","true");cover.style.setProperty("--cover",project.colors[0]);cover.style.setProperty("--light",project.colors[1]);
   cover.append(element("b",project.mark));
-  if(project.cover){const img=document.createElement("img");img.src="assets/"+project.cover+".jpg";img.alt="";img.onerror=()=>img.remove();cover.prepend(img);}
+  if(project.cover){const img=document.createElement("img");img.src="assets/"+project.cover;img.alt="";img.onerror=()=>img.remove();cover.prepend(img);}
   const body=element("span","","card-copy");
   body.append(element("small",project.type),element("strong",project.name),element("span",project.summary),element("span","Explore project ↗","open"));
   card.append(cover,body);card.onclick=()=>openStudy(project);return card;
@@ -38,17 +62,38 @@ function projectCard(project) {
 // Build all covers during startup so switching filters never needs a download.
 const projectCards = projects.map(projectCard);
 cards.append(...projectCards);
-function filterBy(group){
-  for(const btn of filters.children)btn.setAttribute("aria-pressed",String(btn.textContent===group));
+let selectedGroup = product;
+let selectedLevel = "major";
+
+function updateProjects() {
+  const totals = { major: 0, minor: 0 };
   projects.forEach((project, i) => {
-    projectCards[i].hidden = group === mini ? !project.mini : project.group !== group;
+    const inGroup = project.group === selectedGroup;
+    if (inGroup) totals[project.level]++;
+    projectCards[i].hidden = !inGroup || project.level !== selectedLevel;
   });
+  for (const button of filters.children) {
+    button.setAttribute("aria-pressed", String(button.value === selectedGroup));
+  }
+  for (const button of levels.children) {
+    button.setAttribute("aria-pressed", String(button.value === selectedLevel));
+    button.querySelector("span").textContent = totals[button.value];
+  }
+  projectCount.textContent = selectedGroup + ", " + selectedLevel + ", " + totals[selectedLevel] + " shown.";
 }
-for(const group of [product,technical,mini]){
-  if (group === mini && !projects.some(project => project.mini)) continue;
-  const btn=element("button",group);btn.onclick=()=>filterBy(group);filters.append(btn);
+
+for (const group of [product, technical]) {
+  const button = element("button", group);
+  button.type = "button";
+  button.value = group;
+  button.setAttribute("aria-controls", "cards");
+  button.onclick = () => { selectedGroup = group; updateProjects(); };
+  filters.append(button);
 }
-filterBy(product);
+for (const button of levels.children) {
+  button.onclick = () => { selectedLevel = button.value; updateProjects(); };
+}
+updateProjects();
 document.querySelector("#close").onclick=()=>dialog.close();
 dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
 const menu = document.querySelector(".menu-toggle");

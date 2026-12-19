@@ -8,7 +8,8 @@
   const drawLandscapes = createLandscapes();
   const heroCopy = document.querySelector(".hero-copy");
   const track = document.querySelector(".dive-track");
-  const sections = ["about", "experience", "projects", "skills", "education", "contact"]
+  const ripple = document.querySelector("#skills .ripple");
+  const sections = ["about", "experience", "projects", "education", "contact"]
     .map(id => document.getElementById(id));
   const dive = createDive(sections[0], video.parentElement);
 
@@ -17,6 +18,7 @@
   let ready = false;
   let warmed = false;
   let route = [];
+  let toolkit;
   let waterline = 0;
   let pose;
   let time = 0;
@@ -33,8 +35,15 @@
     const height = innerHeight;
     const phone = width <= 600;
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - height);
-    const [about, experience, projects, skills, education, contact] =
+    const [about, experience, projects, education, contact] =
       sections.map(section => section.getBoundingClientRect().top + scrollY);
+    const rings = ripple.getBoundingClientRect();
+    toolkit = {
+      x: rings.left + rings.width / 2,
+      y: rings.top + rings.height / 2 + scrollY,
+      size: ripple.offsetWidth * 1.04,
+      angle: -7, opacity: 1
+    };
     waterline = about;
     dive.resize();
     const room = Math.max(160, heroCopy.offsetTop - 68);
@@ -53,7 +62,7 @@
       stop(experience - height * .36, .79, .33, middle, -8, .80),
       stop(projects - height * .58, .30, .62, middle * .90, 12, .50),
       stop(projects + height * .05, .79, .31, middle * .92, -6, .82),
-      stop(skills - height * .20, .76, .38, middle * 1.08, -7, .98),
+      {...toolkit, scroll: toolkit.y - height / 2, y: height / 2},
       stop(education - height * .48, .29, .56, middle * .84, 11, .52),
       stop(education + height * .03, .22, .46, middle * .72, 6, .25),
       stop(Math.min(contact - height * .48, maxScroll - height * .55), .83, .33, middle * .76, 4, .54),
@@ -91,17 +100,24 @@
       if (!loader?.active()) entrance = Math.min(1, entrance + dt / 2.15);
     }
 
-    // Glide in on a shallow arc. Continuous drift also carries the body
-    // through the two eased changes of direction in the arm cycle.
-    const arrival = 1 - Math.pow(1 - entrance, 3);
-    const slide = (1 - arrival) * (innerWidth - pose.x + pose.size * .30);
-    const x = pose.x + slide + pose.size * .026 * Math.sin(time * .77);
-    const y = pose.y + pose.size * (.028 * Math.sin(time * 1.05) - .10 * (1 - arrival));
-    const tilt = pose.angle + 2.3 * Math.sin(time * .72) - 12 * (1 - arrival);
-    const scale = pose.size / 800 * (.78 + .22 * arrival);
+    // Follow the actual rings in page space, after the normal swim easing.
+    // This keeps even fast scrolls and changes in project rows in sync.
+    const ringY = toolkit.y - scrollY;
+    const edge = Math.min(ringY, innerHeight - ringY);
+    const approach = Math.min(innerHeight * .45, Math.max(innerHeight * .28, toolkit.size * .85));
+    const dock = ease(clamp(1 + edge / approach));
+    const mix = (a, b) => a + (b - a) * dock;
+    const size = mix(pose.size, toolkit.size);
+    const drift = size * (1 - dock);
+    const arrival = mix(1 - Math.pow(1 - entrance, 3), 1);
+    const slide = (1 - arrival) * (innerWidth - pose.x + size * .30);
+    const x = mix(pose.x, toolkit.x) + slide + drift * .026 * Math.sin(time * .77);
+    const y = mix(pose.y, ringY) + drift * (.028 * Math.sin(time * 1.05) - .10 * (1 - arrival));
+    const tilt = mix(pose.angle, toolkit.angle) + 2.3 * Math.sin(time * .72) - 12 * (1 - arrival);
+    const scale = size / 800 * (.78 + .22 * arrival);
     swimmer.style.transform =
       `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(${tilt}deg) scale(${scale})`;
-    const opacity = pose.opacity * ease(clamp(entrance * 3));
+    const opacity = mix(pose.opacity, toolkit.opacity) * ease(clamp(entrance * 3));
     swimmer.style.opacity = opacity;
     dive.draw({swimmer, time, level: waterline - scrollY, x, y, scale, tilt, opacity, paused});
     if (!warmed && (paused || swimmer !== video || video.currentTime > 0)) {
@@ -176,6 +192,8 @@
   const resize = new ResizeObserver(measure);
   resize.observe(document.body);
   resize.observe(heroCopy);
+  resize.observe(document.querySelector("#cards"));
+  resize.observe(ripple);
   resize.observe(video.parentElement);
 
   // WebKit can decode VP9 without its alpha channel. Use the same transparent

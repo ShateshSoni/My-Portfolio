@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Shatesh Soni’s portfolio of product discovery, AI experiments and full-stack engineering."><meta name="theme-color" content="#0b0a1c"><title>Shatesh Soni — Product & Engineering</title><link rel="stylesheet" href="style.css?v=project-grid"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Shatesh Soni’s portfolio of product discovery, AI experiments and full-stack engineering."><meta name="theme-color" content="#0b0a1c"><title>Shatesh Soni — Product & Engineering</title><link rel="stylesheet" href="style.css?v=toolkit">
+<link rel="stylesheet" href="pdf-viewer.css?v=1">
+</head>
 <body>
 <dialog id="loading" aria-label="Loading portfolio">
   <div class="loading-content">
@@ -46,13 +48,151 @@
   <p>I also shipped a persona-based AI chatbot by clearing dependencies across teams, led release planning with updated release notes, and met every deadline.</p>
 </article>
 </div><p class="note">On campus, I headed the Chess Club and helped run Core Developer Club workshops and peer sessions.</p></section>
-<section id="projects" class="paper section"><div class="kicker">Project archive</div><h2>Selected <em>work.</em></h2><div class="filters" role="group" aria-label="Filter projects"></div><div id="cards" class="grid" aria-live="polite"></div></section>
-<section id="skills" class="dark section"><div class="skills-intro"><div class="kicker">Skills &amp; technology stack</div><h2>Inside my <em>toolkit.</em></h2><div class="ripple" aria-hidden="true"></div></div><div class="grid"><article><small>Product management</small><h3>Discover &amp; define.</h3><div class="diagram"><span>6,567 reviews</span><span>12 themes</span><span>1 repeat-booking KPI</span></div><p>Customer research, personas, journey mapping and jobs to be done. PRDs, MVP scope, feature prioritisation and roadmaps.</p><p>Funnel analysis, retention metrics, A/B tests and launch guardrails.</p></article><article><small>Engineering + AI</small><h3>Build &amp; evaluate.</h3><div class="diagram"><span>React player</span><span>Redux state</span><span>Audio events</span></div><p>React, Redux, JavaScript, Python, REST APIs, MongoDB and MySQL. Browser audio, cloud storage and prototype deployment.</p><p>LLM workflows, RAG, embeddings, CLIP, AI-assisted automation and evaluation.</p></article><article><small>Tools &amp; technologies</small><h3>Design &amp; deliver.</h3><div class="diagram"><span>Figma</span><span>GitHub</span><span>SQL</span><span>Notion AI</span></div><p>Figma, Uizard and Galileo AI for interface exploration. Git, GitHub and Cursor for development.</p><p>SQL and dashboards for analysis. Notion AI, sprint planning and release notes for collaboration.</p></article></div></section>
+<section id="projects" class="paper section">
+  <div class="kicker">Project archive</div>
+  <h2>Selected <em>work.</em></h2>
+  <div class="filters" role="group" aria-label="Project category"></div>
+  <div class="project-levels" role="group" aria-label="Project size">
+    <button type="button" value="major" aria-controls="cards">Major<span aria-hidden="true"></span></button>
+    <button type="button" value="minor" aria-controls="cards">Minor<span aria-hidden="true"></span></button>
+  </div>
+  <div id="project-count" role="status"></div>
+  <div id="cards" class="grid"></div>
+</section>
+<section id="skills" class="dark section" aria-labelledby="toolkit-title">
+  <div class="skills-intro">
+    <div class="skills-heading">
+      <div class="kicker">Skills &amp; technology stack</div>
+      <h2 id="toolkit-title">Inside my <em>toolkit.</em></h2>
+    </div>
+    <div class="ripple" aria-hidden="true"></div>
+  </div>
+  <div class="grid skill-groups">
+    <article>
+      <h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>Product management</h3>
+      <ul>
+        <li>User research</li>
+        <li>Personas</li>
+        <li>Journey mapping</li>
+        <li>Problem framing</li>
+        <li>Opportunity sizing</li>
+        <li>MVP definition &amp; scoping</li>
+        <li>PRDs</li>
+        <li>Technology roadmapping</li>
+        <li>Backlog management fundamentals</li>
+      </ul>
+    </article>
+    <article>
+      <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 8v5m4-5v8m4-8v3"/></svg>Agile delivery</h3>
+      <ul>
+        <li>Agile/Scrum</li>
+        <li>User stories</li>
+        <li>Acceptance criteria</li>
+        <li>Sprint planning</li>
+        <li>Dependency tracking</li>
+        <li>Release planning &amp; readiness</li>
+        <li>Stakeholder management &amp; communication</li>
+      </ul>
+    </article>
+    <article>
+      <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-5m6 5v-9m6 9v-6m5 6V9M3 10l6-6 5 4 7-6m-5 0h5v5"/></svg>Growth &amp; analytics</h3>
+      <ul>
+        <li>SQL (MySQL)</li>
+        <li>Dashboards</li>
+        <li>KPI definition</li>
+        <li>User segmentation</li>
+        <li>Funnel analysis</li>
+        <li>Cohort retention analysis</li>
+        <li>Activation metrics</li>
+        <li>In-app nudges</li>
+        <li>Analytical problem solving</li>
+      </ul>
+    </article>
+    <article>
+      <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 5 5L9 20l-6 1 1-6L15 4Zm-2 2 3-3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3l-3 3M4 15l5 5m5 1h7"/></svg>Design &amp; testing</h3>
+      <ul>
+        <li>Figma</li>
+        <li>Wireframing</li>
+        <li>User flows</li>
+        <li>AI-assisted prototyping</li>
+        <li>Hypothesis formulation</li>
+        <li>A/B testing</li>
+        <li>Success metrics</li>
+        <li>Guardrails</li>
+        <li>User acceptance testing (UAT)</li>
+      </ul>
+    </article>
+    <article>
+      <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v4M5 12H2m20 0h-3M8 18v3m8-3v3M8 6h8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3Zm1 5v2m6-2v2"/></svg>AI &amp; automation</h3>
+      <ul>
+        <li>Prompt engineering</li>
+        <li>Context engineering</li>
+        <li>Embeddings</li>
+        <li>Sentence Transformers</li>
+        <li>OpenAI CLIP</li>
+        <li>AI output evaluation</li>
+        <li>Workflow automation</li>
+        <li>Notion AI</li>
+      </ul>
+    </article>
+    <article>
+      <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></svg>Engineering &amp; tools</h3>
+      <ul>
+        <li>Python</li>
+        <li>JavaScript</li>
+        <li>React.js</li>
+        <li>REST APIs</li>
+        <li>Algorithm design</li>
+        <li>Git</li>
+        <li>GitHub</li>
+        <li>Cursor</li>
+        <li>Jira (basic familiarity)</li>
+      </ul>
+    </article>
+  </div>
+</section>
 <section id="education" class="paper section"><div class="kicker">Education &amp; certifications</div><h2>Learning <em>path.</em></h2><dl class="study"><div><dt>Aug — Dec 2026</dt><dd>Product Manager Fellowship <span>NextLeap · 16 weeks of product strategy, analytics and AI evaluation</span></dd></div><div><dt>2022 — 2026</dt><dd>B.Tech, Computer Science &amp; Engineering<span>Vellore Institute of Technology · Bhopal</span></dd></div><div><dt>2022</dt><dd>Senior Secondary<span>Hind Junior College · Shajapur</span></dd></div><div><dt>Recognition</dt><dd>Certificate of recognition<span>Intellify NGO · IIT Delhi</span></dd></div></dl></section>
 </main><div class="closing-reef"><div class="landscape" aria-hidden="true"><img src="assets/midnight-lake.png" alt="" width="2720" height="1530" fetchpriority="auto"></div><section id="contact" class="dark section"><div class="kicker">Contact</div><h2>Let’s <em>connect.</em></h2><p class="lede">Have a product question, an engineering challenge or a role in mind?</p><a class="email" href="mailto:sonishatesh08@gmail.com">sonishatesh08@gmail.com ↗</a><div class="actions"><a href="tel:+917694094249">+91 76940 94249</a></div><div class="socials"></div></section>
 <footer><div><a class="brand" href="#home"><span class="monogram">s.</span> Shatesh Soni</a><small>© 2026 Shatesh Soni</small></div><div class="footer-column"><strong>Portfolio</strong><a href="#about">About</a><a href="#experience">Experience</a><a href="#projects">Projects</a></div><div class="footer-column"><strong>Background</strong><a href="#skills">Skills</a><a href="#education">Education</a></div><div class="footer-column"><strong>Connect</strong><div class="socials"></div></div><a href="#home">Back to top ↑</a></footer></div>
 <div class="ocean-layer" aria-hidden="true"><video id="octopus" muted playsinline loop preload="none" disablepictureinpicture></video></div><button id="motion" hidden>Pause motion Ⅱ</button>
-<dialog aria-labelledby="case-title"><button id="close" aria-label="Close case study">×</button><div id="detail"></div></dialog>
-<script src="assets/local-resume.js"></script><script src="projects.js?v=project-grid"></script><script src="site.js?v=project-grid"></script><script src="landscape.js"></script><script src="ocean.js?v=preload"></script></body></html>
+<dialog class="case-dialog" aria-labelledby="case-title">
+  <button id="close" type="button" aria-label="Close case study" autofocus>×</button>
+  <div id="detail"></div>
+  <div id="pdf-preview" role="region" aria-label="PDF reader" hidden>
+    <div class="pdf-stage">
+      <div class="pdf-window" tabindex="0" aria-label="Document page"></div>
+      <div class="pdf-message" role="status"></div>
+    </div>
+    <div class="pdf-toolbar">
+      <select class="pdf-select" aria-label="Choose PDF"></select>
+      <div class="pdf-paging">
+        <button type="button" class="pdf-prev" aria-label="Previous page" title="Previous page (←)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <output class="pdf-count" aria-live="polite"></output>
+        <button type="button" class="pdf-next" aria-label="Next page" title="Next page (→)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="pdf-tools">
+        <button type="button" class="pdf-minus" aria-label="Zoom out" title="Zoom out">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+        </button>
+        <button type="button" class="pdf-zoom" aria-label="Fit page" title="Fit page">100%</button>
+        <button type="button" class="pdf-plus" aria-label="Zoom in" title="Zoom in">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+        </button>
+        <button type="button" class="pdf-expand" aria-label="Expand reader" title="Expand reader" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+            <path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div id="case-notes"></div>
+</dialog>
+<script src="assets/local-resume.js"></script><script src="projects.js?v=repeatloop-cover"></script><script src="pdf-viewer.js?v=1"></script><script src="site.js?v=case-reader"></script><script src="landscape.js"></script><script src="ocean.js?v=toolkit"></script></body></html>
 
 
