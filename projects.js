@@ -34,10 +34,6 @@ const projects = [
     summary:"A responsive photo gallery that groups images by visual content with OpenAI CLIP.",
     sections:[["Problem & solution","Manual photo tagging is tedious. I built a web app that uses OpenAI CLIP to group photos by what they depict."],["Design & implementation","I explored the responsive gallery in Figma AI, Uizard and Galileo AI. Smart sorting and favourites give users another way to revisit images."]],links:[]
   },{
-    name:"BG Remover Pro",group:technical,mini:true,type:"Image editing experiment",mark:"Cutout",colors:["#e0b69a","#58454c"],visual:"cutout",
-    summary:"Remove a photo background, choose a replacement and revisit earlier uploads.",
-    sections:[["Workflow","The web app lets users remove an image background and select a replacement. Signed-in users can access their upload history."]],links:[["GitHub repository",repo+"BgRemover-Pro"]]
-  },{
     name:"Customer Discovery Engine",group:technical,type:"Feedback analytics",mark:"Discovery",cover:"discovery",colors:["#9ebeb7","#194c47"],
     summary:"A deployed dashboard for exploring twelve complaint themes across three feedback sources.",
     sections:[["Architecture","The discovery workflow uses sentence embeddings to classify feedback from Google Play, the App Store and Reddit. A dashboard exposes patterns across 6,567 records."],["Validation","I checked automated labels against 18 manually reviewed Reddit discussions and corrected three mismatches. This evaluation informed the RepeatLoop product study."]],links:[["Live dashboard","https://urbancompany-consumer-discoveryengine.netlify.app/#overview"],["GitHub repository",repo+"UrbanCompany-Consumer-DiscoveryEngine-"]]

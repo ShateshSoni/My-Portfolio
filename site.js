@@ -1,7 +1,7 @@
 const filters = document.querySelector(".filters");
 const cards = document.querySelector("#cards");
-const dialog = document.querySelector("dialog");
 const detail = document.querySelector("#detail");
+const dialog = detail.closest("dialog");
 const socials = [["LinkedIn","https://www.linkedin.com/in/shateshsoni/"],["GitHub","https://github.com/ShateshSoni"],["Email","mailto:sonishatesh08@gmail.com"]];
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -30,14 +30,19 @@ function projectCard(project) {
   const cover=element("span","","cover "+(project.visual||""));
   cover.setAttribute("aria-hidden","true");cover.style.setProperty("--cover",project.colors[0]);cover.style.setProperty("--light",project.colors[1]);
   cover.append(element("b",project.mark));
-  if(project.cover){const img=document.createElement("img");img.src="assets/"+project.cover+".jpg";img.alt="";img.loading="lazy";img.onerror=()=>img.remove();cover.prepend(img);}
+  if(project.cover){const img=document.createElement("img");img.src="assets/"+project.cover+".jpg";img.alt="";img.onerror=()=>img.remove();cover.prepend(img);}
   const body=element("span","","card-copy");
   body.append(element("small",project.type),element("strong",project.name),element("span",project.summary),element("span","Explore project ↗","open"));
   card.append(cover,body);card.onclick=()=>openStudy(project);return card;
 }
+// Build all covers during startup so switching filters never needs a download.
+const projectCards = projects.map(projectCard);
+cards.append(...projectCards);
 function filterBy(group){
   for(const btn of filters.children)btn.setAttribute("aria-pressed",String(btn.textContent===group));
-  cards.replaceChildren(...projects.filter(p=>group===mini?p.mini:p.group===group).map(projectCard));
+  projects.forEach((project, i) => {
+    projectCards[i].hidden = group === mini ? !project.mini : project.group !== group;
+  });
 }
 for(const group of [product,technical,mini]){
   const btn=element("button",group);btn.onclick=()=>filterBy(group);filters.append(btn);

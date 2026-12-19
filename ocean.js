@@ -4,6 +4,7 @@
   const video = document.querySelector("#octopus");
   const control = document.querySelector("#motion");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const loader = typeof portfolioLoader === "undefined" ? null : portfolioLoader;
   const drawLandscapes = createLandscapes();
   const heroCopy = document.querySelector(".hero-copy");
   const track = document.querySelector(".dive-track");
@@ -14,6 +15,7 @@
   let swimmer = video;
   let paused = reduced.matches;
   let ready = false;
+  let warmed = false;
   let route = [];
   let waterline = 0;
   let pose;
@@ -84,7 +86,9 @@
     if (!paused) {
       time += dt;
       drawLandscapes(time);
-      entrance = Math.min(1, entrance + dt / 2.15);
+      // Warm the video and water under the overlay, but save the slide-in
+      // for the reveal so a slow connection cannot consume the entrance.
+      if (!loader?.active()) entrance = Math.min(1, entrance + dt / 2.15);
     }
 
     // Glide in on a shallow arc. Continuous drift also carries the body
@@ -100,6 +104,10 @@
     const opacity = pose.opacity * ease(clamp(entrance * 3));
     swimmer.style.opacity = opacity;
     dive.draw({swimmer, time, level: waterline - scrollY, x, y, scale, tilt, opacity, paused});
+    if (!warmed && (paused || swimmer !== video || video.currentTime > 0)) {
+      warmed = true;
+      loader?.sceneReady();
+    }
     if (!paused) requestFrame();
   }
 
@@ -135,6 +143,8 @@
   }
 
   function showSwimmer() {
+    if (scrollY > 80 || (loader && !loader.active())) entrance = 1;
+    document.body.classList.add("live-ocean");
     ready = true;
     control.hidden = false;
     measure();
@@ -154,6 +164,7 @@
       control.hidden = true;
       ready = false;
       fallback.remove();
+      loader?.sceneReady();
     };
     fallback.src = paused ? "assets/prism-octopus.webp" : "assets/octopus-glide.webp";
   }
@@ -169,13 +180,30 @@
 
   // WebKit can decode VP9 without its alpha channel. Use the same transparent
   // stroke in animated WebP there and when video playback is unavailable.
-  document.body.classList.add("live-ocean");
   if (navigator.vendor === "Apple Computer, Inc." || !video.canPlayType('video/webm; codecs="vp9"')) {
     useAnimatedImage();
   } else {
     video.addEventListener("error", useAnimatedImage, {once:true});
-    video.addEventListener("loadeddata", showSwimmer, {once:true});
+    video.addEventListener("canplay", showSwimmer, {once:true});
     video.preload = "auto";
-    video.src = "assets/octopus-glide.webm";
+    const source = "assets/octopus-glide.webm";
+    if (location.protocol === "file:") {
+      // Local files are already on disk and may not permit XHR.
+      video.src = source;
+    } else {
+      // Download the entire transparent loop once. A streaming video can
+      // signal canplay with only its opening frames in the buffer.
+      const request = new XMLHttpRequest();
+      request.open("GET", source);
+      request.responseType = "blob";
+      request.onprogress = event => loader?.download(event.total ? event.loaded / event.total : 0);
+      request.onerror = useAnimatedImage;
+      request.onload = () => {
+        if (request.status !== 200 || !request.response?.size) return useAnimatedImage();
+        loader?.download(1);
+        video.src = URL.createObjectURL(request.response);
+      };
+      request.send();
+    }
   }
 })();
