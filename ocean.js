@@ -4,15 +4,18 @@
   const video = document.querySelector("#octopus");
   const control = document.querySelector("#motion");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const drawLandscapes = createLandscapes();
   const heroCopy = document.querySelector(".hero-copy");
   const track = document.querySelector(".dive-track");
   const sections = ["about", "experience", "projects", "skills", "education", "contact"]
     .map(id => document.getElementById(id));
+  const dive = createDive(sections[0], video.parentElement);
 
   let swimmer = video;
   let paused = reduced.matches;
   let ready = false;
   let route = [];
+  let waterline = 0;
   let pose;
   let time = 0;
   let lastFrame = 0;
@@ -30,6 +33,8 @@
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - height);
     const [about, experience, projects, skills, education, contact] =
       sections.map(section => section.getBoundingClientRect().top + scrollY);
+    waterline = about;
+    dive.resize();
     const room = Math.max(160, heroCopy.offsetTop - 68);
     const heroWidth = phone ? Math.min(width * .96, room * 1.27) : Math.min(width * .52, height * 1.03);
     const heroY = phone ? (68 + room / 2) / height : .49;
@@ -40,8 +45,9 @@
     const middle = Math.min(width * .41, height * .69);
     route = [
       stop(0, phone ? .50 : .71, heroY, heroWidth, -2, 1),
-      stop(track.offsetHeight * .35, .77, phone ? .20 : .57, middle, 16, phone ? .38 : .98),
-      stop(about - height * .10, .84, .43, middle * .80, 8, .66),
+      stop(track.offsetHeight * .35, .76, phone ? .23 : .54, middle, 12, phone ? .38 : .98),
+      stop(about - height * .45, .79, phone ? .41 : .59, middle * .96, 40, phone ? .68 : .94),
+      stop(about - height * .10, .84, .43, middle * .80, 10, .72),
       stop(experience - height * .36, .79, .33, middle, -8, .80),
       stop(projects - height * .58, .30, .62, middle * .90, 12, .50),
       stop(projects + height * .05, .79, .31, middle * .92, -6, .82),
@@ -77,6 +83,7 @@
     for (const key of channels) pose[key] += (target[key] - pose[key]) * follow;
     if (!paused) {
       time += dt;
+      drawLandscapes(time);
       entrance = Math.min(1, entrance + dt / 2.15);
     }
 
@@ -90,7 +97,9 @@
     const scale = pose.size / 800 * (.78 + .22 * arrival);
     swimmer.style.transform =
       `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(${tilt}deg) scale(${scale})`;
-    swimmer.style.opacity = pose.opacity * ease(clamp(entrance * 3));
+    const opacity = pose.opacity * ease(clamp(entrance * 3));
+    swimmer.style.opacity = opacity;
+    dive.draw({swimmer, time, level: waterline - scrollY, x, y, scale, tilt, opacity, paused});
     if (!paused) requestFrame();
   }
 
