@@ -1,9 +1,7 @@
 // The transparent loop supplies the arm stroke. Only the position, scale and
 // bank of the whole swimmer follow the page, so scrolling never seeks the clip.
 (() => {
-  const still = document.querySelector("#octopus");
-  const ocean = still.parentElement;
-  const video = document.createElement("video");
+  const video = document.querySelector("#octopus");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const loader = typeof portfolioLoader === "undefined" ? null : portfolioLoader;
   const drawLandscapes = createLandscapes();
@@ -13,13 +11,15 @@
   const closingSwim = document.querySelector(".closing-swim");
   const sections = ["about", "experience", "projects", "education", "contact"]
     .map(id => document.getElementById(id));
-  const dive = createDive(sections[0], ocean);
-  const version = location.protocol === "file:" ? "" : "?v=stream1";
+  const dive = createDive(sections[0], video.parentElement);
+  const version = location.protocol === "file:" ? "" : "?v=satin1";
+  const stillSource = "assets/octopus-still.webp";
+  const fallbackSource = "assets/octopus-glide.webp" + version;
 
-  let swimmer = still;
-  let motion = null;
-  let requested = false;
+  let swimmer = video;
   let paused = reduced.matches;
+  let ready = false;
+  let warmed = false;
   let route = [];
   let toolkit;
   let ringOffset = 0;
@@ -141,7 +141,8 @@
     if (!paused) {
       time += dt;
       drawLandscapes(time);
-      // Keep the entrance aligned with the reveal, even on a slow connection.
+      // Warm the video and water under the overlay, but save the slide-in
+      // for the reveal so a slow connection cannot consume the entrance.
       if (!loader?.active()) entrance = Math.min(1, entrance + dt / 2.15);
     }
 
@@ -167,68 +168,31 @@
     const opacity = pose.opacity * ease(clamp(entrance * 3));
     swimmer.style.opacity = opacity;
     dive.draw({swimmer, time, level: waterline - scrollY, x, y, scale, tilt, opacity, paused});
+    if (!warmed && (paused || swimmer !== video || video.currentTime > 0)) {
+      warmed = true;
+      loader?.sceneReady();
+    }
     if (!paused) requestFrame();
   }
 
   function requestFrame() {
-    if (!document.hidden && !animationFrame) animationFrame = requestAnimationFrame(draw);
-  }
-
-  // Both media formats start in the same pose as the lightweight still.
-  // Carry over its exact scroll position without restarting the entrance.
-  function showSwimmer(next) {
-    if (swimmer === next) return;
-    next.id = "octopus";
-    next.style.cssText = swimmer.style.cssText;
-    swimmer.replaceWith(next);
-    swimmer = next;
-  }
-
-  function useAnimatedImage() {
-    // WebKit may decode VP9 without transparency. Keep the still visible
-    // until the matching animated WebP is available.
-    motion = null;
-    showSwimmer(still);
-    const fallback = new Image();
-    fallback.alt = "";
-    fallback.onload = () => {
-      motion = fallback;
-      syncPlayback();
-    };
-    fallback.src = "assets/octopus-glide.webp" + (location.protocol === "file:" ? "" : "?v=satin1");
-  }
-
-  function loadMotion() {
-    requested = true;
-    if (navigator.vendor === "Apple Computer, Inc." || !video.canPlayType('video/webm; codecs="vp9"')) {
-      useAnimatedImage();
-      return;
-    }
-    video.muted = true;
-    video.playsInline = true;
-    video.loop = true;
-    video.disablePictureInPicture = true;
-    video.preload = "auto";
-    video.addEventListener("error", useAnimatedImage, {once: true});
-    video.addEventListener("canplay", () => {
-      motion = video;
-      syncPlayback();
-    }, {once: true});
-    // Let the browser buffer the stream and reuse its cache on subsequent visits.
-    video.src = "assets/octopus-glide.webm" + version;
+    if (ready && !document.hidden && !animationFrame) animationFrame = requestAnimationFrame(draw);
   }
 
   function syncPlayback() {
+    if (!ready) return;
     const running = !paused && !document.hidden;
-    if (running && !requested) loadMotion();
-    if (paused) showSwimmer(still);
-    if (running && motion) showSwimmer(motion);
-    if (motion === video) {
+    if (swimmer === video) {
       if (running) {
         video.play().catch(error => {
-          if (error.name === "NotAllowedError") setPaused(true);
+          if (error.name === "NotAllowedError") {
+            setPaused(true);
+          }
         });
       } else video.pause();
+    } else if (!document.hidden) {
+      const src = paused ? stillSource : fallbackSource;
+      if (swimmer.getAttribute("src") !== src) swimmer.src = src;
     }
     lastFrame = 0;
     requestFrame();
@@ -240,6 +204,31 @@
     syncPlayback();
   }
 
+  function showSwimmer() {
+    if (scrollY > 80 || (loader && !loader.active())) entrance = 1;
+    document.body.classList.add("live-ocean");
+    ready = true;
+    measure();
+    syncPlayback();
+  }
+
+  function useAnimatedImage() {
+    if (swimmer !== video) return;
+    const fallback = new Image();
+    fallback.alt = "";
+    fallback.id = "octopus";
+    swimmer = fallback;
+    video.replaceWith(fallback);
+    fallback.addEventListener("load", showSwimmer, {once:true});
+    fallback.onerror = () => {
+      document.body.classList.remove("live-ocean");
+      ready = false;
+      fallback.remove();
+      loader?.sceneReady();
+    };
+    fallback.src = paused ? stillSource : fallbackSource;
+  }
+
   reduced.addEventListener("change", () => setPaused(reduced.matches));
   document.addEventListener("visibilitychange", syncPlayback);
   window.addEventListener("scroll", requestFrame, {passive: true});
@@ -249,10 +238,34 @@
   resize.observe(document.querySelector("#cards"));
   resize.observe(ripple);
   resize.observe(closingSwim);
-  resize.observe(ocean);
+  resize.observe(video.parentElement);
 
-  // Start water, scrolling, and slide-in independently of the media download.
-  document.body.classList.add("live-ocean");
-  measure();
-  syncPlayback();
+  // WebKit can decode VP9 without its alpha channel. Use the same transparent
+  // stroke in animated WebP there and when video playback is unavailable.
+  if (navigator.vendor === "Apple Computer, Inc." || !video.canPlayType('video/webm; codecs="vp9"')) {
+    useAnimatedImage();
+  } else {
+    video.addEventListener("error", useAnimatedImage, {once:true});
+    video.addEventListener("canplay", showSwimmer, {once:true});
+    video.preload = "auto";
+    const source = "assets/octopus-glide.webm" + version;
+    if (location.protocol === "file:") {
+      // Local files are already on disk and may not permit XHR.
+      video.src = source;
+    } else {
+      // Download the entire transparent loop once. A streaming video can
+      // signal canplay with only its opening frames in the buffer.
+      const request = new XMLHttpRequest();
+      request.open("GET", source);
+      request.responseType = "blob";
+      request.onprogress = event => loader?.download(event.total ? event.loaded / event.total : 0);
+      request.onerror = useAnimatedImage;
+      request.onload = () => {
+        if (request.status !== 200 || !request.response?.size) return useAnimatedImage();
+        loader?.download(1);
+        video.src = URL.createObjectURL(request.response);
+      };
+      request.send();
+    }
+  }
 })();

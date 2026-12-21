@@ -6,12 +6,6 @@ const detail = document.querySelector("#detail");
 const dialog = detail.closest("dialog");
 const notes = document.querySelector("#case-notes");
 const reader = createPdfReader(dialog);
-// Only direct file previews need an embedded copy of the résumé.
-if (location.protocol === "file:") {
-  const resume = document.createElement("script");
-  resume.src = "assets/local-resume.js";
-  document.head.append(resume);
-}
 const socials = [["LinkedIn","https://www.linkedin.com/in/shateshsoni/"],["GitHub","https://github.com/ShateshSoni"]];
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -61,21 +55,12 @@ function projectCard(project) {
   const cover=element("span","","cover "+(project.visual||""));
   cover.setAttribute("aria-hidden","true");cover.style.setProperty("--cover",project.colors[0]);cover.style.setProperty("--light",project.colors[1]);
   cover.append(element("b",project.mark));
-  if (project.cover) {
-    const img = document.createElement("img");
-    img.loading = "lazy";
-    img.decoding = "async";
-    img.fetchPriority = "low";
-    img.alt = "";
-    img.onerror = () => img.remove();
-    img.src = "assets/" + project.cover;
-    cover.prepend(img);
-  }
+  if(project.cover){const img=document.createElement("img");img.src="assets/"+project.cover;img.alt="";img.onerror=()=>img.remove();cover.prepend(img);}
   const body=element("span","","card-copy");
   body.append(element("small",project.type),element("strong",project.name),element("span",project.summary),element("span","Explore project ↗","open"));
   card.append(cover,body);card.onclick=()=>openStudy(project);return card;
 }
-// Keep filters instant while the browser loads only nearby covers.
+// Build all covers during startup so switching filters never needs a download.
 const projectCards = projects.map(projectCard);
 cards.append(...projectCards);
 let selectedGroup = product;
