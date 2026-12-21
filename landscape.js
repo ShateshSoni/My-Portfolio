@@ -99,18 +99,22 @@ function createLandscapes() {
   const shore = [
     [0, 1038], [460, 1006], [800, 1000], [1144, 965], [1144, 922],
     [1400, 922], [1400, 941], [1660, 955], [1660, 980], [2180, 1010],
-    [2400, 1030], [2720, 1038],
-    // Keep the masked corner clear when the current stretches the water.
-    [2720, 1370], [2530, 1370], [2530, 1530], [0, 1530]
+    [2400, 1030], [2720, 1038]
   ];
 
-  function paintLake(ctx, image, span, edge) {
+  function paintLake(ctx, image, span, edge, lakeHeight) {
     const {width, height} = ctx.canvas;
     ctx.clearRect(0, 0, width, height);
-    const line = 612 / height;
+    const line = 612 / lakeHeight;
 
     for (let row = 0; row < height; row++) {
-      const depth = row / height;
+      let depth = row / lakeHeight;
+      // Keep the shoreline registered to the artwork. Stretch the foreground
+      // progressively so one moving reflection runs all the way into About.
+      if (height > lakeHeight && depth > .24) {
+        const distance = depth - .24;
+        depth = .24 + distance / (1 + 1.25 * distance);
+      }
       // The banks end a fifth of the way down the water canvas. Let the
       // current pick up speed and fan out as it approaches the viewer.
       const near = Math.max(0, (depth - .2) / .8);
@@ -124,7 +128,7 @@ function createLandscapes() {
       const margin = strength * span / 2720;
       const x = edge + margin * (4 * wave + 2 * ripple - 10);
       const w = span + margin * (20 + 4 * Math.cos(phase * 1.2 - time));
-      const y = 918 + row * line + strength * (1.2 * wave + .4 * ripple - 1.6);
+      const y = 918 + depth * 612 + strength * (1.2 * wave + .4 * ripple - 1.6);
 
       // Two overlapping passes sample progressively higher rows. Stagger
       // the fades by depth so each pass rewinds only while invisible.
@@ -151,8 +155,14 @@ function createLandscapes() {
     };
     const sky = canvas("sky");
     const lake = canvas("lake");
+    const hero = layer.parentElement.classList.contains("hero");
+    if (hero) {
+      // Only the ripples extend outside the clipped landscape.
+      lake.canvas.setAttribute("aria-hidden", "true");
+      layer.after(lake.canvas);
+    }
     const lights = [];
-    let width, height, span, edge;
+    let width, height, span, edge, lakeHeight;
 
     function resize() {
       const ratio = Math.min(devicePixelRatio, 1.5);
@@ -166,14 +176,23 @@ function createLandscapes() {
       lights.length = count;
 
       lake.canvas.width = sky.canvas.width;
-      lake.canvas.height = Math.round(layer.clientHeight * .4 * ratio);
+      lakeHeight = Math.round(layer.clientHeight * .4 * ratio);
+      lake.canvas.height = hero ? Math.round(lake.canvas.clientHeight * ratio) : lakeHeight;
       const bounds = image.getBoundingClientRect();
       span = bounds.width * ratio;
       edge = (bounds.left - layer.getBoundingClientRect().left) * ratio;
       lake.beginPath();
       for (const [x, y] of shore) {
-        lake.lineTo(edge + x * span / 2720, (y - 918) * lake.canvas.height / 612);
+        lake.lineTo(edge + x * span / 2720, (y - 918) * lakeHeight / 612);
       }
+      // Only the footer samples the masked corner of the artwork.
+      if (!hero) {
+        const bottom = (1370 - 918) * lakeHeight / 612;
+        lake.lineTo(edge + span, bottom);
+        lake.lineTo(edge + 2530 * span / 2720, bottom);
+      }
+      lake.lineTo(edge + (hero ? span : 2530 * span / 2720), lake.canvas.height);
+      lake.lineTo(edge, lake.canvas.height);
       lake.clip();
       render();
     }
@@ -182,17 +201,19 @@ function createLandscapes() {
       sky.clearRect(0, 0, width, height);
       if (image.naturalWidth && time > 0) paintRidges(sky, image, span, edge);
       paintSky(sky, lights, width, height);
-      if (image.naturalWidth) paintLake(lake, image, span, edge);
+      if (image.naturalWidth) paintLake(lake, image, span, edge, lakeHeight);
     }
 
-    new ResizeObserver(resize).observe(layer);
+    const observer = new ResizeObserver(resize);
+    observer.observe(layer);
+    if (hero) observer.observe(lake.canvas);
     image.addEventListener("load", resize, {once: true});
     return {render, visible: false};
   }
 
   const visibility = new IntersectionObserver(entries => {
     for (const entry of entries) scenes.get(entry.target).visible = entry.isIntersecting;
-  });
+  }, {rootMargin: "180px 0px 0px"});
   for (const layer of document.querySelectorAll(".landscape")) {
     scenes.set(layer, setup(layer));
     visibility.observe(layer);
@@ -205,7 +226,7 @@ function createLandscapes() {
   };
 }
 
-// The split view scrolls with the top of About. Its upper 34px overlap the lake.
+// The underwater light, refraction and bubbles scroll with the top of About.
 function createDive(about, ocean) {
   function overlay(name) {
     const layer = document.createElement("canvas");
@@ -217,9 +238,6 @@ function createDive(about, ocean) {
   const glass = overlay("refraction");
   const canvas = ctx.canvas;
   about.prepend(glass.canvas, canvas);
-  const lake = document.querySelector(".hero .lake");
-  const waterline = getComputedStyle(about).getPropertyValue("--waterline").trim();
-  const surface = document.createElement("canvas").getContext("2d");
   const lens = document.createElement("canvas").getContext("2d");
   const clamp = n => Math.max(0, Math.min(1, n));
   const sin = Math.sin;
@@ -245,8 +263,6 @@ function createDive(about, ocean) {
     lensRatio = Math.min(devicePixelRatio, 2);
     glass.canvas.width = Math.round(w * lensRatio);
     glass.canvas.height = Math.round(54 * lensRatio);
-    surface.canvas.width = Math.min(w, 1600);
-    surface.canvas.height = 102;
     lens.canvas.width = glass.canvas.width;
     lens.canvas.height = Math.ceil(72 * lensRatio);
     lens.setTransform(lensRatio, 0, 0, lensRatio, 0, 0);
@@ -301,58 +317,6 @@ function createDive(about, ocean) {
     ctx.fillRect(0, 0, w, h * .62);
   }
 
-  // Look up at the underside of the same ripples that are visible from above.
-  function reflections(t, wave) {
-    const width = surface.canvas.width;
-    const height = surface.canvas.height;
-    const wash = surface.createLinearGradient(0, 0, 0, height);
-    wash.addColorStop(0, waterline);
-    wash.addColorStop(.24, "#130e30");
-    wash.addColorStop(1, "#100e2b");
-    surface.fillStyle = wash;
-    surface.fillRect(0, 0, width, height);
-    surface.globalCompositeOperation = "lighter";
-    // Reuse the moving lake so the colored highlights line up on both
-    // sides of the waterline, including when the image is cropped on phones.
-    if (lake.width && lake.height) {
-      for (let j = 0; j < height; j++) {
-        const depth = j / height;
-        const offset = sin(.9 * t + 17 * Math.log(1 + 6 * depth));
-        const sy = lake.height * (.57 - .35 * Math.sqrt(depth) + .008 * offset);
-        const inset = lake.width * (.009 + .036 * depth);
-        surface.globalAlpha = .14 + .43 * clamp(depth * 6);
-        surface.drawImage(lake, inset + lake.width * .008 * offset, sy,
-          lake.width - 2 * inset, 2, 0, j, width, 1);
-      }
-    }
-    surface.globalAlpha = 1;
-    surface.globalCompositeOperation = "destination-in";
-    const fade = surface.createLinearGradient(0, 0, 0, height);
-    fade.addColorStop(0, "#ffffffbb");
-    fade.addColorStop(.09, "#ffffff85");
-    fade.addColorStop(.36, "#ffffff55");
-    fade.addColorStop(1, "transparent");
-    surface.fillStyle = fade;
-    surface.fillRect(0, 0, width, height);
-    surface.globalCompositeOperation = "source-over";
-    // Bend the reflection along the waterline, keeping its edges continuous.
-    for (let i = 0; i < canvas.width; i += 4) {
-      const x = i / ratio;
-      ctx.drawImage(surface.canvas, i * width / canvas.width, 0, 4 * width / canvas.width,
-        height, x, wave(x), 4 / ratio, height);
-    }
-    const glint = ctx.createLinearGradient(0, 0, w, 0);
-    for (let i = 0; i <= 48; i++) {
-      const a = .04 + .35 * (.5 + .5 * sin(i * 1.7 + sin(i + t) + t * .54)) ** 3;
-      glint.addColorStop(i / 48, "rgba(198,180,255," + a + ")");
-    }
-    ctx.beginPath();
-    for (let x = 0; x <= w + 2; x += 2) ctx.lineTo(x, wave(x) + .8);
-    ctx.lineWidth = 1.35;
-    ctx.strokeStyle = glint;
-    ctx.stroke();
-  }
-
   // Refract a narrow slice of the current transparent video frame. The
   // original video remains in continuous playback on either side of the slice.
   function clearLens() {
@@ -378,10 +342,10 @@ function createDive(about, ocean) {
     for (let row = 0; row < glass.canvas.height; row++) {
       const j = row / lensRatio - 10;
       const fade = clamp((j + 10) / 10) * clamp((44 - j) / 19);
-      const bend = Math.exp(-Math.abs(j) / 13);
-      const shift = bend * (7 * sin(j * .36 - time * 2) + 3 * sin(j * .91 + time));
+      const bend = Math.exp(-((j - 6) ** 2) / 270);
+      const shift = bend * (3.6 * sin(j * .26 - time * 2) + 1.1 * sin(j * .59 + time));
       glass.globalAlpha = opacity * fade;
-      const sourceY = (16 + j + 3 * bend * sin(j * .22 + time)) * lensRatio;
+      const sourceY = (16 + j + 1.6 * bend * sin(j * .22 + time)) * lensRatio;
       glass.drawImage(lens.canvas, 0, sourceY, lens.canvas.width, 1,
         shift * lensRatio, row, glass.canvas.width, 1);
     }
@@ -406,17 +370,23 @@ function createDive(about, ocean) {
     ctx.clearRect(0, -34, w, h);
     sunlight(time);
     const age = entry ? time - entry.time : 10;
-    function wave(px) {
-      let height = -6 + 3.6 * sin(px * .012 - time * .8) + 2 * sin(px * .026 + time * .63)
-        + .85 * sin(px * .057 - time * 1.4) + .42 * sin(px * .12 + time);
-      if (age < 3) {
-        const d = Math.abs(px - entry.x);
-        const crest = (d - age * entry.size * .31) / (entry.size * .23);
-        height += 7 * sin(7 * age - .042 * d) * Math.exp(-crest * crest - age * 1.2);
+    // A small wake at the point of entry, fading as it spreads.
+    if (age < 2.4) {
+      ctx.save();
+      ctx.translate(entry.x, 2);
+      ctx.scale(1, .1);
+      ctx.strokeStyle = "#c4bfff";
+      for (const delay of [0, .38]) {
+        const life = (age - delay) / 2;
+        if (life <= 0 || life >= 1) continue;
+        ctx.globalAlpha = .12 * sin(life * Math.PI) * (1 - life);
+        ctx.lineWidth = 5 + 6 * life;
+        ctx.beginPath();
+        ctx.arc(0, 0, entry.size * (.1 + .42 * life), 0, Math.PI * 2);
+        ctx.stroke();
       }
-      return height;
+      ctx.restore();
     }
-    if (level > -surface.canvas.height - 16) reflections(time, wave);
     if (age < 4) {
       for (const b of bubbles) {
         const life = age - b.phase * .125;
