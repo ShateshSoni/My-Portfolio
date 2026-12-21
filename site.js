@@ -6,7 +6,7 @@ const detail = document.querySelector("#detail");
 const dialog = detail.closest("dialog");
 const notes = document.querySelector("#case-notes");
 const reader = createPdfReader(dialog);
-const socials = [["LinkedIn","https://www.linkedin.com/in/shateshsoni/"],["GitHub","https://github.com/ShateshSoni"],["Email","mailto:sonishatesh08@gmail.com"]];
+const socials = [["LinkedIn","https://www.linkedin.com/in/shateshsoni/"],["GitHub","https://github.com/ShateshSoni"]];
 function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text) node.textContent = text;
@@ -20,6 +20,7 @@ function link(label, href) {
   return anchor;
 }
 document.querySelectorAll(".socials").forEach(box=>socials.forEach(([name,url])=>box.append(link(name+" ↗",url))));
+document.querySelector(".hero-copy .socials").append(link("Email ↗", document.querySelector("#contact .email").href));
 function openStudy(project) {
   const heading = element("h2", project.name);
   heading.id = "case-title";
@@ -111,7 +112,9 @@ document.addEventListener("keydown",event=>{
 const navItems = [...primaryNav.querySelectorAll("a")];
 const sections = [...document.querySelectorAll("section[id]")];
 function updateNavigation() {
-  const current=sections.filter(section=>section.getBoundingClientRect().top<=innerHeight*.4).at(-1);
+  const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+  const current = atEnd ? document.getElementById("contact")
+    : sections.filter(section => section.getBoundingClientRect().top <= innerHeight * .4).at(-1);
   navItems.forEach(item=>{
     if(current && item.hash==="#"+current.id)item.setAttribute("aria-current","location");
     else item.removeAttribute("aria-current");
@@ -121,6 +124,7 @@ let navFrame=0;
 window.addEventListener("scroll",()=>{
   if(!navFrame)navFrame=requestAnimationFrame(()=>{updateNavigation();navFrame=0;});
 },{passive:true});
+window.addEventListener("resize",updateNavigation);
 updateNavigation();
 const reveal=new IntersectionObserver(entries=>entries.forEach(entry=>{
   if(entry.isIntersecting){entry.target.classList.add("arriving");reveal.unobserve(entry.target);}

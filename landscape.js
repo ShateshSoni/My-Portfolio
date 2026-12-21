@@ -231,7 +231,7 @@ function createDive(about, ocean) {
     x: Math.random(), y: Math.random(), radius: .35 + Math.random() ** 3,
     speed: 1 + 3 * Math.random(), phase: Math.random() * 6.28
   }));
-  let w, h, ratio, lastPaint = -1, previousGap, entry;
+  let w, h, ratio, lensRatio, lastPaint = -1, previousGap, entry;
 
   function resize() {
     w = canvas.clientWidth;
@@ -240,12 +240,17 @@ function createDive(about, ocean) {
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 34 * ratio);
-    glass.canvas.width = canvas.width;
-    glass.canvas.height = Math.round(54 * ratio);
+    // Keep the thin strip of refracted video at display resolution, even
+    // when the larger background canvases render at a lower density.
+    lensRatio = Math.min(devicePixelRatio, 2);
+    glass.canvas.width = Math.round(w * lensRatio);
+    glass.canvas.height = Math.round(54 * lensRatio);
     surface.canvas.width = Math.min(w, 1600);
     surface.canvas.height = 102;
-    lens.canvas.width = w;
-    lens.canvas.height = 72;
+    lens.canvas.width = glass.canvas.width;
+    lens.canvas.height = Math.ceil(72 * lensRatio);
+    lens.setTransform(lensRatio, 0, 0, lensRatio, 0, 0);
+    lens.imageSmoothingQuality = "medium";
     lastPaint = -1;
     previousGap = entry = null;
   }
@@ -331,10 +336,10 @@ function createDive(about, ocean) {
     surface.fillRect(0, 0, width, height);
     surface.globalCompositeOperation = "source-over";
     // Bend the reflection along the waterline, keeping its edges continuous.
-    for (let i = 0; i < canvas.width; i += 2) {
+    for (let i = 0; i < canvas.width; i += 4) {
       const x = i / ratio;
-      ctx.drawImage(surface.canvas, i * width / canvas.width, 0, 2 * width / canvas.width,
-        height, x, wave(x), 2 / ratio, height);
+      ctx.drawImage(surface.canvas, i * width / canvas.width, 0, 4 * width / canvas.width,
+        height, x, wave(x), 4 / ratio, height);
     }
     const glint = ctx.createLinearGradient(0, 0, w, 0);
     for (let i = 0; i <= 48; i++) {
@@ -371,13 +376,14 @@ function createDive(about, ocean) {
     lens.restore();
     glass.clearRect(0, 0, glass.canvas.width, glass.canvas.height);
     for (let row = 0; row < glass.canvas.height; row++) {
-      const j = row / ratio - 10;
+      const j = row / lensRatio - 10;
       const fade = clamp((j + 10) / 10) * clamp((44 - j) / 19);
       const bend = Math.exp(-Math.abs(j) / 13);
       const shift = bend * (7 * sin(j * .36 - time * 2) + 3 * sin(j * .91 + time));
       glass.globalAlpha = opacity * fade;
-      glass.drawImage(lens.canvas, 0, 16 + j + 3 * bend * sin(j * .22 + time), w, 1 / ratio,
-        shift * ratio, row, glass.canvas.width, 1);
+      const sourceY = (16 + j + 3 * bend * sin(j * .22 + time)) * lensRatio;
+      glass.drawImage(lens.canvas, 0, sourceY, lens.canvas.width, 1,
+        shift * lensRatio, row, glass.canvas.width, 1);
     }
   }
 
@@ -410,7 +416,7 @@ function createDive(about, ocean) {
       }
       return height;
     }
-    reflections(time, wave);
+    if (level > -surface.canvas.height - 16) reflections(time, wave);
     if (age < 4) {
       for (const b of bubbles) {
         const life = age - b.phase * .125;

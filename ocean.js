@@ -2,16 +2,19 @@
 // bank of the whole swimmer follow the page, so scrolling never seeks the clip.
 (() => {
   const video = document.querySelector("#octopus");
-  const control = document.querySelector("#motion");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const loader = typeof portfolioLoader === "undefined" ? null : portfolioLoader;
   const drawLandscapes = createLandscapes();
   const heroCopy = document.querySelector(".hero-copy");
   const track = document.querySelector(".dive-track");
   const ripple = document.querySelector("#skills .ripple");
+  const closingSwim = document.querySelector(".closing-swim");
   const sections = ["about", "experience", "projects", "education", "contact"]
     .map(id => document.getElementById(id));
   const dive = createDive(sections[0], video.parentElement);
+  const version = location.protocol === "file:" ? "" : "?v=satin1";
+  const stillSource = "assets/octopus-still.webp";
+  const fallbackSource = "assets/octopus-glide.webp" + version;
 
   let swimmer = video;
   let paused = reduced.matches;
@@ -19,6 +22,7 @@
   let warmed = false;
   let route = [];
   let toolkit;
+  let ringOffset = 0;
   let waterline = 0;
   let pose;
   let time = 0;
@@ -40,7 +44,7 @@
     const rings = ripple.getBoundingClientRect();
     toolkit = {
       x: rings.left + rings.width / 2,
-      y: rings.top + rings.height / 2 + scrollY,
+      y: rings.top + rings.height / 2 + scrollY - ringOffset,
       size: ripple.offsetWidth * 1.04,
       angle: -7, opacity: 1
     };
@@ -49,7 +53,12 @@
     const room = Math.max(160, heroCopy.offsetTop - 68);
     const heroWidth = phone ? Math.min(width * .96, room * 1.27) : Math.min(width * .52, height * 1.03);
     const heroY = phone ? (68 + room / 2) / height : .49;
-    const footerWidth = Math.min(width * .69, height * .36);
+    // Aim for the empty space between the fixed navigation and Contact.
+    // In short landscape windows this space sits beside the text instead.
+    const slot = closingSwim.getBoundingClientRect();
+    const footerX = (slot.left + slot.width / 2) / width;
+    const footerY = (slot.top + scrollY - maxScroll + slot.height / 2) / height;
+    const footerWidth = Math.min(slot.width * .90, slot.height * 1.09, height * .52);
     const stop = (scroll, x, y, size, angle, opacity) => ({
       scroll, x: x * width, y: y * height, size, angle, opacity
     });
@@ -66,32 +75,69 @@
       stop(education - height * .48, .29, .56, middle * .84, 11, .52),
       stop(education + height * .03, .22, .46, middle * .72, 6, .25),
       stop(Math.min(contact - height * .48, maxScroll - height * .55), .83, .33, middle * .76, 4, .54),
-      stop(Math.min(maxScroll - height * .23, contact - height * .05), .61, .25, footerWidth * 1.16, -7, .96),
-      stop(maxScroll, .50, phone ? .19 : .22, footerWidth, 0, 1)
+      stop(Math.min(maxScroll - height * .23, contact - height * .05), footerX + .11, footerY + .04, footerWidth, -7, .96),
+      stop(maxScroll, footerX, footerY, footerWidth, 0, 1)
     ].sort((a, b) => a.scroll - b.scroll);
     if (!pose) pose = targetPose();
     requestFrame();
   }
 
   const channels = ["x", "y", "size", "angle", "opacity"];
+  const velocity = {x: 0, y: 0, size: 0, angle: 0, opacity: 0, dock: 0};
+
+  // Match the speed on both sides of each waypoint. Slow to a stop only
+  // when reversing direction, and never overshoot the neighboring poses.
+  function slope(index, key) {
+    const before = route[index - 1], here = route[index], after = route[index + 1];
+    if (!before || !after) return 0;
+    const a = (here[key] - before[key]) / Math.max(1, here.scroll - before.scroll);
+    const b = (after[key] - here[key]) / Math.max(1, after.scroll - here.scroll);
+    return a * b > 0 ? 2 * a * b / (a + b) : 0;
+  }
+
   function targetPose() {
     let i = 1;
     while (i < route.length - 1 && route[i].scroll < scrollY) i++;
     const from = route[i - 1];
     const to = route[i];
-    const t = ease(clamp((scrollY - from.scroll) / Math.max(1, to.scroll - from.scroll)));
-    const result = {};
-    for (const key of channels) result[key] = from[key] + (to[key] - from[key]) * t;
+    const distance = Math.max(1, to.scroll - from.scroll);
+    const t = clamp((scrollY - from.scroll) / distance);
+    const ringY = toolkit.y - scrollY;
+    const edge = Math.min(ringY, innerHeight - ringY);
+    const approach = Math.min(innerHeight * .55, Math.max(innerHeight * .36, toolkit.size));
+    const dock = ease(clamp(1 + edge / approach));
+    const result = {dock};
+    for (const key of channels) {
+      const tangent = (1 - t) * slope(i - 1, key) - t * slope(i, key);
+      const value = from[key] + (to[key] - from[key]) * ease(t)
+        + distance * t * (1 - t) * tangent;
+      const anchor = key === "y" ? ringY : toolkit[key];
+      result[key] = value + (anchor - value) * dock;
+    }
     return result;
+  }
+
+  // A critically damped spring carries velocity through wheel steps and
+  // reversals. Its exact time step keeps the response consistent at any Hz.
+  function follow(target, dt) {
+    // Ease the scroll response independently of the tentacle loop. Keep
+    // a little extra responsiveness when following the Skills spiral.
+    const rate = 11 + 7 * target.dock;
+    const decay = Math.exp(-rate * dt);
+    for (const key in velocity) {
+      const delta = pose[key] - target[key];
+      const change = (velocity[key] + rate * delta) * dt;
+      velocity[key] = paused ? 0 : (velocity[key] - rate * change) * decay;
+      pose[key] = paused ? target[key] : target[key] + (delta + change) * decay;
+    }
   }
 
   function draw(now) {
     animationFrame = 0;
-    const dt = lastFrame ? Math.min((now - lastFrame) / 1000, .1) : 0;
+    const dt = lastFrame ? Math.min((now - lastFrame) / 1000, .05) : 0;
     lastFrame = now;
     const target = targetPose();
-    const follow = paused ? 1 : 1 - Math.exp(-dt * 8);
-    for (const key of channels) pose[key] += (target[key] - pose[key]) * follow;
+    follow(target, dt);
     if (!paused) {
       time += dt;
       drawLandscapes(time);
@@ -100,24 +146,26 @@
       if (!loader?.active()) entrance = Math.min(1, entrance + dt / 2.15);
     }
 
-    // Follow the actual rings in page space, after the normal swim easing.
-    // This keeps even fast scrolls and changes in project rows in sync.
-    const ringY = toolkit.y - scrollY;
-    const edge = Math.min(ringY, innerHeight - ringY);
-    const approach = Math.min(innerHeight * .45, Math.max(innerHeight * .28, toolkit.size * .85));
-    const dock = ease(clamp(1 + edge / approach));
-    const mix = (a, b) => a + (b - a) * dock;
-    const size = mix(pose.size, toolkit.size);
+    // Let the rings share the swimmer's small vertical lag during scrolling.
+    // Limit travel on large anchor jumps so the rings stay in their section.
+    const {size, dock} = pose;
+    const lag = pose.y - (toolkit.y - scrollY);
+    const limit = Math.min(64, toolkit.size * .16);
+    const offset = Math.max(-limit, Math.min(limit, lag)) * dock * target.dock;
+    if (Math.abs(offset - ringOffset) > .01 || (ringOffset && Math.abs(offset) < .01)) {
+      ringOffset = Math.abs(offset) < .01 ? 0 : offset;
+      ripple.style.translate = ringOffset ? "0 " + ringOffset + "px" : "";
+    }
     const drift = size * (1 - dock);
-    const arrival = mix(1 - Math.pow(1 - entrance, 3), 1);
+    const arrival = 1 - Math.pow(1 - entrance, 3) * (1 - dock);
     const slide = (1 - arrival) * (innerWidth - pose.x + size * .30);
-    const x = mix(pose.x, toolkit.x) + slide + drift * .026 * Math.sin(time * .77);
-    const y = mix(pose.y, ringY) + drift * (.028 * Math.sin(time * 1.05) - .10 * (1 - arrival));
-    const tilt = mix(pose.angle, toolkit.angle) + 2.3 * Math.sin(time * .72) - 12 * (1 - arrival);
+    const x = pose.x + slide + drift * .026 * Math.sin(time * .77);
+    const y = pose.y + drift * (.028 * Math.sin(time * 1.05) - .10 * (1 - arrival));
+    const tilt = pose.angle + 2.3 * Math.sin(time * .72) - 12 * (1 - arrival);
     const scale = size / 800 * (.78 + .22 * arrival);
     swimmer.style.transform =
       `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(${tilt}deg) scale(${scale})`;
-    const opacity = mix(pose.opacity, toolkit.opacity) * ease(clamp(entrance * 3));
+    const opacity = pose.opacity * ease(clamp(entrance * 3));
     swimmer.style.opacity = opacity;
     dive.draw({swimmer, time, level: waterline - scrollY, x, y, scale, tilt, opacity, paused});
     if (!warmed && (paused || swimmer !== video || video.currentTime > 0)) {
@@ -138,13 +186,12 @@
       if (running) {
         video.play().catch(error => {
           if (error.name === "NotAllowedError") {
-            entrance = 1;
             setPaused(true);
           }
         });
       } else video.pause();
     } else if (!document.hidden) {
-      const src = paused ? "assets/prism-octopus.webp" : "assets/octopus-glide.webp";
+      const src = paused ? stillSource : fallbackSource;
       if (swimmer.getAttribute("src") !== src) swimmer.src = src;
     }
     lastFrame = 0;
@@ -153,8 +200,7 @@
 
   function setPaused(value) {
     paused = value;
-    control.textContent = paused ? "Play motion ▷" : "Pause motion Ⅱ";
-    control.setAttribute("aria-pressed", String(paused));
+    if (paused) entrance = 1;
     syncPlayback();
   }
 
@@ -162,9 +208,8 @@
     if (scrollY > 80 || (loader && !loader.active())) entrance = 1;
     document.body.classList.add("live-ocean");
     ready = true;
-    control.hidden = false;
     measure();
-    setPaused(paused);
+    syncPlayback();
   }
 
   function useAnimatedImage() {
@@ -177,15 +222,13 @@
     fallback.addEventListener("load", showSwimmer, {once:true});
     fallback.onerror = () => {
       document.body.classList.remove("live-ocean");
-      control.hidden = true;
       ready = false;
       fallback.remove();
       loader?.sceneReady();
     };
-    fallback.src = paused ? "assets/prism-octopus.webp" : "assets/octopus-glide.webp";
+    fallback.src = paused ? stillSource : fallbackSource;
   }
 
-  control.addEventListener("click", () => setPaused(!paused));
   reduced.addEventListener("change", () => setPaused(reduced.matches));
   document.addEventListener("visibilitychange", syncPlayback);
   window.addEventListener("scroll", requestFrame, {passive: true});
@@ -194,6 +237,7 @@
   resize.observe(heroCopy);
   resize.observe(document.querySelector("#cards"));
   resize.observe(ripple);
+  resize.observe(closingSwim);
   resize.observe(video.parentElement);
 
   // WebKit can decode VP9 without its alpha channel. Use the same transparent
@@ -204,7 +248,7 @@
     video.addEventListener("error", useAnimatedImage, {once:true});
     video.addEventListener("canplay", showSwimmer, {once:true});
     video.preload = "auto";
-    const source = "assets/octopus-glide.webm";
+    const source = "assets/octopus-glide.webm" + version;
     if (location.protocol === "file:") {
       // Local files are already on disk and may not permit XHR.
       video.src = source;
