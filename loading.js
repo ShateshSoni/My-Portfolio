@@ -11,9 +11,7 @@ const portfolioLoader = (() => {
   let frame = 0;
   let last = performance.now();
   let leaving = false;
-  // Give the two large assets most of the bar. The last part belongs to
-  // playback and the first canvas frame, even when everything was cached.
-  const progress = {page: 0, images: 0, media: 0, scene: 0};
+  let target = 0;
   const active = () => screen.open && !leaving;
 
   function reveal() {
@@ -25,60 +23,47 @@ const portfolioLoader = (() => {
     };
     screen.addEventListener("transitionend", finish, {once: true});
     // Transition events can be skipped when the tab is in the background.
-    setTimeout(finish, reduced.matches ? 0 : 550);
+    setTimeout(finish, reduced.matches ? 0 : 300);
   }
 
   function paint(now) {
     frame = 0;
     if (!active()) return;
-    const target = progress.page + progress.images + progress.media + progress.scene;
-    // Smooth jumps between real milestones without overtaking the downloads.
-    shown = reduced.matches ? target : Math.min(target, shown + Math.max(0, now - last) / 8);
+    shown = reduced.matches ? target : Math.min(target, shown + Math.max(0, now - last) / 2);
     last = now;
     bar.style.transform = "scaleX(" + shown / 100 + ")";
     percent.textContent = Math.floor(shown) + "%";
     if (shown < target) frame = requestAnimationFrame(paint);
-    else if (shown === 100) setTimeout(reveal, reduced.matches ? 0 : 120);
+    else if (shown === 100) reveal();
   }
 
-  function report(key, value) {
+  function advance(value) {
     if (!active()) return;
-    // A slow transfer may take longer than the timeout. Only give up if
-    // nothing has advanced for 20 seconds.
-    clearTimeout(deadline);
-    deadline = setTimeout(reveal, 20000);
-    progress[key] = value;
+    target += value;
     if (!frame) {
       last = performance.now();
       frame = requestAnimationFrame(paint);
     }
   }
 
-  document.addEventListener("DOMContentLoaded", async () => {
-    // Include the footer and covers in inactive filters. A broken image
-    // should fall back to its CSS treatment without blocking the entrance.
-    await Promise.allSettled(Array.from(document.images, image => image.decode()));
-    report("images", 40);
-  }, {once: true});
-  window.addEventListener("load", async () => {
-    await document.fonts?.ready;
-    report("page", 5);
+  // The first frame is enough to animate the entrance while the loop buffers.
+  // Project covers, PDFs, and video playback never hold the dialog open.
+  document.addEventListener("DOMContentLoaded", () => {
+    advance(20);
+    for (const [selector, weight] of [[".hero .landscape img", 55], ["#octopus", 25]]) {
+      const image = document.querySelector(selector);
+      if (image?.decode) image.decode().then(() => advance(weight), () => advance(weight));
+      else advance(weight);
+    }
   }, {once: true});
 
   // A stalled network must never lock out the text and navigation.
-  let deadline = setTimeout(reveal, 20000);
+  const deadline = setTimeout(reveal, 2000);
   screen.addEventListener("close", () => {
     clearTimeout(deadline);
     cancelAnimationFrame(frame);
     screen.remove();
   }, {once: true});
 
-  return {
-    active,
-    download: fraction => report("media", 50 * Math.min(1, fraction)),
-    sceneReady() {
-      report("media", 50);
-      report("scene", 5);
-    }
-  };
+  return {active};
 })();

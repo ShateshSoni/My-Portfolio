@@ -173,7 +173,7 @@ header nav a[aria-current]{background:#e8dbf6;color:#241534}
 .card-copy .open,.footer-column strong{color:#eac3ef}
 #education .study{background:#0b0a1cec}
 .study div{border-color:#3a324d}
-#experience{background:linear-gradient(#0b0a1cf4,#111025df 77%,#0b0a1c 90%),url(assets/midnight-lake.png) center/cover}
+#experience{background:linear-gradient(#0b0a1cf4,#111025df 77%,#0b0a1c 90%),url(assets/midnight-lake.webp) center/cover}
 .stack span{border-color:#84729b}
 .closing-reef:before{
   z-index:1;
@@ -187,8 +187,22 @@ dialog{background:#f2eafa;color:#271e34}
   .hero:before{background:linear-gradient(0deg,#08061899,transparent 57%)}
 }
 
-/* Meet at the same midnight tone and carry the reflected light across it. */
-main{--waterline:#08071d}
+/* The moving lake spans both sections. Only the background image ends at
+   the hero boundary, behind the uninterrupted ripples. */
+main{--waterline:#0d0b24}
+.hero{overflow:visible;z-index:1}
+.hero::before{mask-image:linear-gradient(#000 82%,transparent)}
+.hero>.lake{
+  --tail:clamp(90px,16svh,178px);
+  position:absolute;
+  z-index:-2;
+  pointer-events:none;
+  left:0;
+  top:60%;
+  width:100%;
+  height:calc(40% + var(--tail));
+  mask-image:linear-gradient(#000 34%,#0009 calc(100% - var(--tail)),#0002 89%,transparent);
+}
 .hero .landscape::after{
   content:"";position:absolute;inset:86% 0 0;
   background:linear-gradient(transparent,var(--waterline));
@@ -200,7 +214,7 @@ main{--waterline:#08071d}
     var(--abyss);
 }
 #about::before{
-  content:"";position:absolute;inset:0 0 auto;height:var(--dive-depth);
+  content:"";position:absolute;z-index:1;inset:0 0 auto;height:var(--dive-depth);
   transform:translateY(-50%);pointer-events:none;
   background:
     radial-gradient(ellipse 29% 47% at 73% 48%,#85358826,transparent),
@@ -363,7 +377,7 @@ html:has(#loading[open]){overflow:hidden;scrollbar-gutter:stable;background:#070
   background:
     radial-gradient(ellipse 52% 50% at 50% 48%,#35195372,transparent),
     radial-gradient(ellipse 76% 83% at 50% 50%,#141031,transparent 85%),#060615;
-  transition:opacity .5s ease;
+  transition:opacity .25s ease;
 }
 #loading::backdrop{background:transparent}
 #loading.leaving{opacity:0}
